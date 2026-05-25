@@ -1,34 +1,29 @@
-"""
-Colab recovery cell/script.
+from pathlib import Path
 
-Use this after losing a Colab session.
-Copy the important parts into a Colab cell.
-"""
+def main():
+    try:
+        from google.colab import drive
+        drive.mount("/content/drive")
+    except Exception:
+        print("Not running inside Google Colab or Drive already mounted.")
 
-# Install
-# !pip install ultralytics roboflow lap -q
+    from ultralytics import YOLO
 
-# Mount Drive
-# from google.colab import drive
-# drive.mount('/content/drive')
+    base_dir = Path("/content/drive/MyDrive/drone_yolo_results/yolov8n_10epochs")
+    best_model = base_dir / "best.pt"
+    last_model = base_dir / "last.pt"
 
-from ultralytics import YOLO
+    print("Checking saved files...")
+    print("Best model:", best_model, "exists =", best_model.exists())
+    print("Last model:", last_model, "exists =", last_model.exists())
 
-BEST_MODEL_PATH = "/content/drive/MyDrive/drone_yolo_results/best_yolov8n.pt"
-LAST_MODEL_PATH = "/content/drive/MyDrive/drone_yolo_results/last_yolov8n.pt"
+    if best_model.exists():
+        model = YOLO(str(best_model))
+        print("YOLOv8n model loaded successfully.")
+        print("Use this path in other scripts:")
+        print(best_model)
+    else:
+        print("best.pt not found. Check your Google Drive folder.")
 
-model = YOLO(BEST_MODEL_PATH)
-print("Model loaded.")
-
-# Example image:
-# model.predict(source="/content/drone_img.png", conf=0.5, save=True)
-
-# Example video:
-# results = model.predict(source="/content/drone_video.mp4", conf=0.5, save=True, stream=True)
-# for r in results:
-#     pass
-
-# Example tracking:
-# results = model.track(source="/content/drone_video.mp4", tracker="bytetrack.yaml", conf=0.5, save=True, stream=True)
-# for r in results:
-#     pass
+if __name__ == "__main__":
+    main()
