@@ -38,6 +38,9 @@ wandb/
 *.mov
 *.mkv
 outputs/*
+!outputs/yolov8n_10epochs/
+!outputs/yolov8n_10epochs/validation_plots/
+!outputs/yolov8n_10epochs/validation_plots/*.png
 !outputs/README.md
 
 # OS
