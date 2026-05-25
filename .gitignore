@@ -1,0 +1,45 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+env/
+venv/
+
+# Jupyter / Colab
+.ipynb_checkpoints/
+
+# Secrets
+.env
+*.key
+
+# Datasets
+datasets/
+Drones-*/
+data/train/
+data/valid/
+data/test/
+train/
+valid/
+test/
+
+# Models
+*.pt
+*.onnx
+*.engine
+*.tflite
+
+# YOLO outputs
+runs/
+wandb/
+
+# Videos and generated outputs
+*.avi
+*.mp4
+*.mov
+*.mkv
+outputs/*
+!outputs/README.md
+
+# OS
+.DS_Store
+Thumbs.db

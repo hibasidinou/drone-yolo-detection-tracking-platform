@@ -1,0 +1,10 @@
+ultralytics>=8.4.0
+opencv-python
+fastapi
+uvicorn
+python-multipart
+numpy
+pandas
+matplotlib
+roboflow
+lap>=0.5.12
