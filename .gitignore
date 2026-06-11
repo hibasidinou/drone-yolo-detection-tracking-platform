@@ -46,3 +46,10 @@ outputs/*
 # OS
 .DS_Store
 Thumbs.db
+
+models/**/*.pt
+uploads/
+outputs/
+__pycache__/
+*.avi
+*.mp4

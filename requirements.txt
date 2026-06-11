@@ -8,3 +8,6 @@ pandas
 matplotlib
 roboflow
 lap>=0.5.12
+ultralytics
+opencv-python
+yt-dlp

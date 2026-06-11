@@ -1,81 +1,70 @@
-const API_BASE = "http://127.0.0.1:8000";
+const API_URL = "http://127.0.0.1:8000";
 
 const map = L.map("map").setView([31.7917, -7.0926], 6);
 
 L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
   maxZoom: 19,
-  attribution: "&copy; OpenStreetMap"
+  attribution: "© OpenStreetMap"
 }).addTo(map);
 
-let markersLayer = L.layerGroup().addTo(map);
-let polyline = null;
+let activeMarker = null;
 
-function getFormData() {
-  const fileInput = document.getElementById("videoInput");
+async function loadRegions() {
+  const response = await fetch(`${API_URL}/regions`);
+  const regions = await response.json();
+
+  Object.keys(regions).forEach(regionName => {
+    const region = regions[regionName];
+
+    const marker = L.marker([region.lat, region.lng]).addTo(map);
+
+    marker.bindPopup(`
+      <b>${regionName}</b><br>
+      Source: ${region.source_type}<br>
+      Status: monitored
+    `);
+
+    marker.on("click", () => {
+      startRegionStream(regionName, region.lat, region.lng);
+    });
+  });
+}
+
+function startRegionStream(regionName, lat, lng) {
+  const mode = document.getElementById("modeSelect").value;
   const conf = document.getElementById("confInput").value;
 
-  if (!fileInput.files.length) {
-    alert("Choisir une vidéo d'abord.");
-    return null;
+  document.getElementById("selectedRegion").innerText = regionName;
+  document.getElementById("selectedMode").innerText = mode;
+  document.getElementById("selectedConf").innerText = conf;
+
+  document.getElementById("status").innerText =
+    `Live ${mode} started for ${regionName}`;
+
+  const streamUrl = `${API_URL}/stream/${regionName}?mode=${mode}&conf=${conf}&t=${Date.now()}`;
+
+  document.getElementById("streamBox").innerHTML = `
+    <img src="${streamUrl}" alt="Live detection stream">
+  `;
+
+  if (activeMarker) {
+    map.removeLayer(activeMarker);
   }
 
-  const formData = new FormData();
-  formData.append("file", fileInput.files[0]);
-  formData.append("conf", conf);
-  return formData;
+  activeMarker = L.circleMarker([lat, lng], {
+    radius: 12,
+    color: "red",
+    fillColor: "#ef4444",
+    fillOpacity: 0.8
+  }).addTo(map);
+
+  activeMarker.bindPopup(`
+    <b>Active monitoring</b><br>
+    Region: ${regionName}<br>
+    Mode: ${mode}
+  `).openPopup();
+
+  map.setView([lat, lng], 9);
 }
 
-async function predictVideo() {
-  const formData = getFormData();
-  if (!formData) return;
-
-  document.getElementById("status").textContent = "Détection en cours...";
-  const res = await fetch(`${API_BASE}/predict-video`, {
-    method: "POST",
-    body: formData
-  });
-  const data = await res.json();
-  document.getElementById("status").textContent = JSON.stringify(data, null, 2);
-}
-
-async function trackVideo() {
-  const formData = getFormData();
-  if (!formData) return;
-
-  document.getElementById("status").textContent = "Tracking en cours...";
-  const res = await fetch(`${API_BASE}/track-video`, {
-    method: "POST",
-    body: formData
-  });
-  const data = await res.json();
-  document.getElementById("status").textContent = JSON.stringify(data, null, 2);
-
-  await loadMapPoints();
-}
-
-async function loadMapPoints() {
-  const res = await fetch(`${API_BASE}/latest-map`);
-  const data = await res.json();
-
-  markersLayer.clearLayers();
-  if (polyline) {
-    map.removeLayer(polyline);
-  }
-
-  const points = data.points || [];
-  const latlngs = points.map(p => [p.lat, p.lon]);
-
-  points.slice(0, 200).forEach(p => {
-    L.circleMarker([p.lat, p.lon], {
-      radius: 4
-    }).bindPopup(`Drone ID: ${p.track_id}<br>Frame: ${p.frame}`).addTo(markersLayer);
-  });
-
-  if (latlngs.length > 1) {
-    polyline = L.polyline(latlngs, { weight: 3 }).addTo(map);
-    map.fitBounds(polyline.getBounds());
-  }
-
-  document.getElementById("status").textContent =
-    `Carte mise à jour avec ${points.length} points.`;
-}
+loadRegions();
