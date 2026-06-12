@@ -1,13 +1,29 @@
+# ── Core inference ────────────────────────────────────────────────────────────
 ultralytics>=8.4.0
 opencv-python
-fastapi
-uvicorn
-python-multipart
 numpy
+
+# ── API server ─────────────────────────────────────────────────────────────────
+fastapi
+uvicorn[standard]
+python-multipart
+
+# ── Data / evaluation ─────────────────────────────────────────────────────────
 pandas
 matplotlib
+scipy                  # used for PR-curve AUC calculations
+scikit-learn           # precision_recall_curve, average_precision_score
+
+# ── Training utilities ────────────────────────────────────────────────────────
 roboflow
-lap>=0.5.12
-ultralytics
-opencv-python
 yt-dlp
+
+# ── Tracking ──────────────────────────────────────────────────────────────────
+lap>=0.5.12            # ByteTrack dependency
+
+# ── Optional: better face detection for privacy module ───────────────────────
+# insightface            # uncomment for production-grade face anonymization
+# deepface               # alternative
+
+# ── Dev ───────────────────────────────────────────────────────────────────────
+python-dotenv

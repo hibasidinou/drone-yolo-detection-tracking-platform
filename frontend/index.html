@@ -1,73 +1,264 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
   <meta charset="UTF-8" />
-  <title>Real-Time Drone Detection Morocco</title>
-
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Morocco Drone Monitoring Platform</title>
   <link rel="stylesheet" href="style.css" />
-
-  <link
-    rel="stylesheet"
-    href="https://unpkg.com/leaflet/dist/leaflet.css"
-  />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
 </head>
-
 <body>
+
   <header>
-    <h1>Morocco Drone Monitoring Platform</h1>
-    <p>Real-time-looking drone detection and tracking by monitored region.</p>
+    <div class="header-inner">
+      <div class="logo">
+        <span class="logo-icon">🛸</span>
+        <div>
+          <h1>Morocco Drone Monitoring Platform</h1>
+          <p>AI-Powered Aerial Surveillance • 12 Regions • Privacy-Aware</p>
+        </div>
+      </div>
+      <div class="header-right">
+        <!-- Backend connection indicator -->
+        <div class="backend-status">
+          <span id="backendDot"   class="backend-dot"></span>
+          <span id="backendLabel" class="backend-label">Connecting…</span>
+        </div>
+        <div id="alertBanner" class="alert-banner hidden">
+          <span class="alert-dot"></span>
+          <span id="alertText">DRONE DETECTED</span>
+        </div>
+        <button id="themeToggle" class="theme-btn" title="Toggle dark/light mode">
+          <span id="themeIcon">☀️</span>
+        </button>
+      </div>
+    </div>
   </header>
 
+  <nav class="tab-nav">
+    <button class="tab-btn active" data-tab="surveillance">🗺 Surveillance</button>
+    <button class="tab-btn"        data-tab="benchmark">📊 Model Benchmark</button>
+    <button class="tab-btn"        data-tab="privacy">🔒 Privacy Service</button>
+  </nav>
+
   <main>
-    <section class="grid">
+
+    <!-- ═══ TAB 1 – SURVEILLANCE ═══════════════════════════════════════════ -->
+    <div id="tab-surveillance" class="tab-pane active">
+      <div class="grid-2">
+
+        <div class="card">
+          <div class="card-header">
+            <h2>🗺 Morocco Surveillance Map</h2>
+            <div style="display:flex;gap:.5rem;align-items:center">
+              <span class="badge" id="regionCount">–</span>
+              <button id="refreshFeedsBtn" class="btn-sm">↻ Refresh feeds</button>
+            </div>
+          </div>
+          <p class="subtitle">Click a region to launch its feed. Dashed = test feeds.</p>
+          <div id="map"></div>
+          <div class="legend">
+            <span class="legend-dot red"></span> Drone active &nbsp;
+            <span class="legend-dot green"></span> Clear
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h2>📡 Live Detection Feed</h2>
+            <span class="status-pill" id="streamStatus">Idle</span>
+          </div>
+
+          <!-- Row 1: main controls -->
+          <div class="controls-grid">
+            <label>Algorithm
+              <select id="modelSelect"><option>Loading…</option></select>
+            </label>
+            <label>Mode
+              <select id="modeSelect">
+                <option value="detect">Detection</option>
+                <option value="track">Tracking</option>
+              </select>
+            </label>
+            <label>Confidence
+              <input type="number" id="confInput" min="0.1" max="1" step="0.05" value="0.5" />
+            </label>
+            <label class="toggle-label" style="flex-direction:row;align-items:center;gap:.5rem;cursor:pointer">
+              <span style="font-size:.78rem;color:var(--text2)">Privacy blur</span>
+              <div class="toggle-wrap">
+                <input type="checkbox" id="privacyToggle" checked />
+                <span class="toggle-slider"></span>
+              </div>
+            </label>
+          </div>
+          <!-- Row 2: actions + model status -->
+          <div class="controls-row2">
+            <button id="applyBtn" class="btn btn-primary" disabled title="Re-apply current settings">↺ Apply</button>
+            <button id="stopBtn"  class="btn btn-danger"  disabled>■ Stop</button>
+            <span id="modelStatusPill" class="model-status-pill" style="display:none"></span>
+          </div>
+
+          <div id="streamBox" class="stream-box">
+            <div class="stream-placeholder">
+              <span>📍</span><p>Select a region on the map</p>
+            </div>
+          </div>
+
+          <!-- Live stats bar — updates whenever controls change -->
+          <div class="stats-row">
+            <div class="stat"><span id="statRegion">–</span><small>Region</small></div>
+            <div class="stat"><span id="statModel">–</span><small>Model</small></div>
+            <div class="stat"><span id="statMode">–</span><small>Mode</small></div>
+            <div class="stat"><span id="statConf">–</span><small>Confidence</small></div>
+            <div class="stat"><span id="statPrivacy">–</span><small>Privacy</small></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══ TAB 2 – BENCHMARK ═══════════════════════════════════════════════ -->
+    <div id="tab-benchmark" class="tab-pane hidden">
       <div class="card">
-        <h2>Morocco Surveillance Map</h2>
-        <p>Click a monitored region to launch its live feed.</p>
-        <div id="map"></div>
-      </div>
+        <div class="card-header">
+          <h2>📊 Research-Grade Model Comparison</h2>
+          <div style="display:flex;gap:.5rem;align-items:center">
+            <span id="benchmarkNote" class="badge badge-warn"></span>
+            <button id="measureSpeedBtn" class="btn-sm" title="Measure inference latency on your hardware (~1 min)">
+              ⚡ Measure FPS
+            </button>
+          </div>
+        </div>
+        <p class="subtitle">
+          YOLOv8 / YOLOv11 / YOLOv9 on the Morocco drone dataset.
+          Drop each model's <code>results.csv</code> into
+          <code>outputs/benchmark/&lt;model_id&gt;/</code>.
+        </p>
+        <div class="chart-selector">
+          <button class="chart-btn active" data-chart="map50">mAP@0.5</button>
+          <button class="chart-btn" data-chart="map50_95">mAP@0.5:0.95</button>
+          <button class="chart-btn" data-chart="f1">F1-Score</button>
+          <button class="chart-btn" data-chart="precision">Precision</button>
+          <button class="chart-btn" data-chart="recall">Recall</button>
+          <button class="chart-btn" data-chart="speed">Speed (FPS)</button>
+          <button class="chart-btn" data-chart="params">Parameters</button>
+          <button class="chart-btn" data-chart="radar">Radar</button>
+          <button class="chart-btn" data-chart="scatter">Accuracy vs Speed</button>
+          <button class="chart-btn" data-chart="curves_map50">📈 mAP Curves</button>
+          <button class="chart-btn" data-chart="curves_loss">📉 Loss Curves</button>
+        </div>
+        <div class="chart-container"><canvas id="benchmarkChart"></canvas></div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr>
+              <th>Model</th><th>mAP@0.5 ↑</th><th>mAP@0.5:0.95 ↑</th>
+              <th>Precision ↑</th><th>Recall ↑</th><th>F1 ↑</th>
+              <th>Latency ms ↓</th><th>Params M ↓</th><th>Size MB ↓</th>
+            </tr></thead>
+            <tbody id="metricsTableBody"></tbody>
+          </table>
+        </div>
 
+        <!-- Validation plots gallery — populated by renderValidationPlots() -->
+        <div class="section-divider">
+          <span>📈 Validation Plots</span>
+        </div>
+        <div id="validationPlotsSection">
+          <div class="no-plots-msg">
+            <p>Loading plots…</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══ TAB 3 – PRIVACY SERVICE ═════════════════════════════════════════ -->
+    <div id="tab-privacy" class="tab-pane hidden">
       <div class="card">
-        <h2>Live Detection Feed</h2>
+        <div class="card-header">
+          <h2>🔒 Privacy-as-a-Service</h2>
+        </div>
+        <p class="subtitle">
+          Upload an image <strong>or video</strong> — faces and licence plates are
+          detected and blurred server-side before any data is stored or transmitted.
+          GDPR Art.25 compliant.
+        </p>
 
-        <div class="controls">
-          <label>Mode</label>
-          <select id="modeSelect">
-            <option value="detect">Detection</option>
-            <option value="track">Tracking</option>
-          </select>
-
-          <label>Confidence</label>
-          <input type="number" id="confInput" min="0.1" max="1" step="0.05" value="0.5" />
+        <!-- Mode selector: image vs video -->
+        <div class="privacy-mode-tabs">
+          <button class="priv-tab active" data-priv="image">🖼 Image</button>
+          <button class="priv-tab"        data-priv="video">🎥 Video</button>
         </div>
 
-        <p id="status">Select a region on the map.</p>
+        <!-- IMAGE MODE -->
+        <div id="privImageMode">
+          <div class="upload-zone" id="uploadZone">
+            <span class="upload-icon">📤</span>
+            <p>Drag &amp; drop an image here<br/>or
+              <span class="link" id="browseLink">browse</span>
+            </p>
+            <input type="file" id="fileInput" accept="image/*" style="display:none" />
+          </div>
+          <div class="before-after">
+            <div class="ba-col">
+              <p class="ba-label">Original</p>
+              <div class="ba-box" id="originalBox"><span class="placeholder-img">🖼</span></div>
+            </div>
+            <div class="ba-col">
+              <p class="ba-label">Anonymized</p>
+              <div class="ba-box" id="anonymizedBox"><span class="placeholder-img">🔒</span></div>
+            </div>
+          </div>
+          <button id="downloadBtn" class="btn btn-primary hidden" style="margin-top:.8rem">
+            ⬇ Download anonymized image
+          </button>
+        </div>
 
-        <div id="streamBox">
-          <p>No active stream.</p>
+        <!-- VIDEO MODE -->
+        <div id="privVideoMode" class="hidden">
+          <div class="upload-zone" id="videoUploadZone">
+            <span class="upload-icon">🎬</span>
+            <p>Drag &amp; drop a video here<br/>or
+              <span class="link" id="videoBrowseLink">browse</span>
+            </p>
+            <input type="file" id="videoFileInput" accept="video/*" style="display:none" />
+          </div>
+
+          <div id="videoProcessBox" class="hidden">
+            <div class="before-after">
+              <div class="ba-col">
+                <p class="ba-label">Original</p>
+                <video id="originalVideo" class="privacy-video" controls muted></video>
+              </div>
+              <div class="ba-col">
+                <p class="ba-label">Anonymized frames (live preview)</p>
+                <!-- We stream frame by frame via the /anonymize-video endpoint -->
+                <div class="ba-box" id="videoAnonymizedBox">
+                  <span class="placeholder-img">🔒</span>
+                </div>
+              </div>
+            </div>
+            <div id="videoProgress" class="progress-wrap hidden">
+              <div class="progress-bar" id="progressBar"></div>
+              <span id="progressLabel">Processing…</span>
+            </div>
+            <button id="downloadVideoBtn" class="btn btn-primary hidden" style="margin-top:.8rem">
+              ⬇ Download anonymized video
+            </button>
+          </div>
+        </div>
+
+        <div class="privacy-info">
+          <h3>How it works</h3>
+          <ul>
+            <li>🟢 <strong>Face detection</strong> — 4 Haar cascade classifiers (frontal × 3 + profile), Gaussian blur proportional to face size</li>
+            <li>🟢 <strong>Licence plate detection</strong> — <code>haarcascade_russian_plate_number</code> + <code>haarcascade_license_plate_rus_16stages</code> trained on plate texture (not geometry heuristics)</li>
+            <li>🟢 <strong>Live stream</strong> — same pipeline runs frame-by-frame when Privacy blur is enabled in the Surveillance tab</li>
+            <li>🟢 <strong>Server-side only</strong> — no raw frame is stored after processing (GDPR Art.25)</li>
+          </ul>
         </div>
       </div>
-    </section>
+    </div>
 
-    <section class="card">
-      <h2>Monitoring Dashboard</h2>
-
-      <div class="stats">
-        <div>
-          <h3 id="selectedRegion">-</h3>
-          <p>Selected Region</p>
-        </div>
-
-        <div>
-          <h3 id="selectedMode">-</h3>
-          <p>Analysis Mode</p>
-        </div>
-
-        <div>
-          <h3 id="selectedConf">-</h3>
-          <p>Confidence Threshold</p>
-        </div>
-      </div>
-    </section>
   </main>
 
   <script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
