@@ -14,6 +14,8 @@ from backend.detector       import get_available_models
 from backend.privacy_filter import anonymize_image_bytes
 from backend.benchmark      import load_benchmark_results
 
+ROOT_DIR = Path(__file__).resolve().parents[1]
+
 app = FastAPI(title="Morocco Drone Detection Platform", version="2.2.0")
 
 app.add_middleware(
